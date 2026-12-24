@@ -25,7 +25,7 @@ func inDockerGroup(e *core.Env) bool {
 
 func docker() *Module {
 	return &Module{
-		ID: "docker", Name: "Docker", Summary: "Docker Engine, Compose e Buildx, sem precisar de sudo",
+		ID: "docker", Group: GroupData, Name: "Docker", Summary: "Docker Engine, Compose e Buildx, sem precisar de sudo",
 		Status: func(e *core.Env) Status {
 			var s Status
 			v, _ := e.Query("docker", "--version")
@@ -349,7 +349,7 @@ func databases() *Module {
 	exists := func(c container) bool { return c.exists }
 	running := func(c container) bool { return c.running }
 	return &Module{
-		ID: "db", Name: "Bancos", Summary: "MySQL, PostgreSQL e Redis em Docker, só nesta máquina", Needs: []string{"docker"},
+		ID: "db", Group: GroupData, Name: "Bancos", Summary: "MySQL, PostgreSQL e Redis em Docker, só nesta máquina", Needs: []string{"docker"},
 		Status: func(e *core.Env) Status {
 			var s Status
 			n := 0

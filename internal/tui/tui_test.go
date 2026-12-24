@@ -260,6 +260,36 @@ func TestFitsWindow(t *testing.T) {
 	}
 }
 
+// O menu segue as categorias; a instalação continua na ordem das dependências.
+func TestMenuGroups(t *testing.T) {
+	c := &calls{}
+	git, php := fake("git", modules.Missing, c, nil), fake("php", modules.Missing, c, nil)
+	git.Group, php.Group = modules.GroupCode, modules.GroupLanguages
+	e := (&core.Env{Home: t.TempDir(), Repo: t.TempDir()}).With(context.Background(), nil, false)
+	x := &harness{t, newModel(context.Background(), e, []*modules.Module{git, php}), c}
+	x.send(tea.WindowSizeMsg{Width: 100, Height: 30})
+	x.run(x.m.refresh())
+
+	s, last := x.screen(), -1
+	for _, want := range []string{modules.GroupLanguages, "○ Módulo php", modules.GroupCode, "○ Módulo git"} {
+		i := strings.Index(s, want)
+		if i <= last {
+			t.Fatalf("%q fora de ordem em:\n%s", want, s)
+		}
+		last = i
+	}
+	x.keys("down", "down", "down")
+	if id := x.m.module().ID; id != "php" {
+		t.Errorf("primeiro do menu: %s", id)
+	}
+	x.click("○ Módulo git")
+	if id := x.m.module().ID; id != "git" {
+		t.Errorf("o clique abriu %s", id)
+	}
+	x.keys("up", "up", "up", "up", "a", "i", "enter")
+	x.called([]string{"git"}, []string{"php"})
+}
+
 func TestCleanLog(t *testing.T) {
 	if got := clean("\x1b[31ma\x1b[0m\r\nb 10%\rb 100%\nc\td\x07"); got != "a\nb 100%\nc    d" {
 		t.Errorf("%q", got)

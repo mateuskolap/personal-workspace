@@ -59,6 +59,8 @@ want vscode && check "extensões do VS Code" 'code --list-extensions' 'aura-spir
 want vscode && check "settings do VS Code" 'cat ~/.config/Code/User/settings.json' 'Aura Dracula Spirit'
 want limux && check "Limux" 'limux --help' '.'
 want limux && check "avisos do Claude" 'cat ~/.claude/settings.json' 'limux.*'
+want limux && check "assistente no botão +" 'cat ~/.config/limux/settings.json' 'ws ai'
+want limux && check "ws ai recusa o que não é Git" '! script -qec "ws ai /tmp" /dev/null' 'não é um repositório Git'
 want font && check "Operator Mono" 'fc-list' 'Operator Mono Lig'
 want terminal && check "prompt" 'echo "$PS1"' '📁'
 want tools && check "ferramentas" 'type lg bat z && command -v fzf eza delta' 'delta'
@@ -81,6 +83,42 @@ if want db; then
     ws_tty apagar >/dev/null 2>&1
     check "palavra certa apaga" '! sg docker -c "docker volume ls" | grep ws-redis-8 && echo foi' 'foi'
     $ws db install redis >/dev/null
+fi
+if want sites; then
+    mkdir -p ~/Dev/loja/public ~/Dev/painel
+    cat >~/Dev/loja/public/index.php <<'PHP'
+<?php echo PHP_VERSION, ' ', PHP_SAPI, ' https=', $_SERVER['HTTPS'] ?? '', ' ', $_SERVER['REQUEST_URI'], ' ', ini_get('memory_limit');
+PHP
+    echo 'APP_KEY=segredo' >~/Dev/loja/public/.env
+    echo 'body{}' >~/Dev/loja/public/a.css
+    echo '{"private":true,"scripts":{"dev":"vite"}}' | tee ~/Dev/loja/package.json >~/Dev/painel/package.json
+    echo '<title>painel</title><script type="module" src="/a.js"></script>' >~/Dev/painel/index.html
+    echo 'console.log(1)' >~/Dev/painel/a.js
+    check "npm install" 'cd ~/Dev/painel && npm install --no-audit --no-fund -D vite >/dev/null 2>&1 && ls node_modules' 'vite'
+    check "site em PHP" 'ws sites add ~/Dev/loja --php 8.3 --no-dev && curl -sS https://loja.test/rota/x' '8\.3\.[0-9]+ fpm-fcgi https=on /rota/x 512M'
+    check "HTTP vai para HTTPS" 'curl -sSI http://loja.test/' '308.*'
+    check "arquivo estático" 'curl -sS https://loja.test/a.css' 'body'
+    check ".env não é entregue" 'curl -sS -o /dev/null -w "%{http_code}" https://loja.test/.env' '404$'
+    check "adicionar de novo não muda nada" 'ws sites add ~/Dev/loja --php 8.3 --no-dev' 'Nada a fazer'
+    check "PHP em uso não é removido" '! ws php remove 8.3 --yes' 'loja\.test'
+    check "trocar o PHP do site" 'ws sites php loja 8.4 && curl -sS https://loja.test/' '8\.4\.[0-9]+ fpm'
+    check "o PHP 8.3 do site foi desligado" '! systemctl --user is-active ws-php@8.3' 'inactive'
+    check "site com npm run dev" 'ws sites add ~/Dev/painel && sleep 3 && curl -sS https://painel.test/' '<title>painel'
+    check "o Vite entrega os módulos" 'curl -sS https://painel.test/@vite/client' 'WebSocket'
+    check "desligar o npm run dev" 'ws sites dev painel off && ! systemctl --user is-active ws-dev-painel.test' 'inactive'
+    check "ligar o npm run dev" 'ws sites dev painel on && sleep 3 && curl -sS https://painel.test/' '<title>painel'
+    check "npm run dev que falha avisa" '! ws sites dev loja on' 'npm install'
+    check "voltar atrás" 'ws sites dev loja off && curl -sS https://loja.test/' '8\.4'
+    check "endereço de verdade é recusado" '! ws sites add ~/Dev/loja --name google.com' 'inválido'
+    check "só nesta máquina" 'ss -ltnH "sport = :443"' '127\.0\.0\.1:443'
+    check "o navegador aceita o certificado" 'certutil -L -d sql:$HOME/.pki/nssdb' 'ws-local'
+    check "desligar o site" 'ws sites off loja && ! curl -sS https://loja.test/ && echo foi' 'foi'
+    check "ligar o site" 'ws sites on loja && curl -sS https://loja.test/' '8\.4'
+    check "ws sites config não muda nada" 'ws sites config' 'Nada a fazer'
+    check "hosts" 'grep -c "\.test" /etc/hosts; head -n1 /etc/hosts' '^2'
+    check "remover um site" 'ws sites remove painel --yes && ! grep painel /etc/hosts && ws sites' 'loja\.test'
+    check "remover tudo" 'ws sites remove tudo --yes && ! grep -E "test|ws >>>" /etc/hosts && ! ls /usr/local/share/ca-certificates | grep ws- && echo foi' 'foi'
+    check "instalar de novo traz os sites" 'ws sites install && curl -sS https://loja.test/' '8\.4'
 fi
 if $ws update --yes >/tmp/update.log 2>&1; then ok "ws update"; else bad "ws update: $(grep -B8 -E '✗' /tmp/update.log)"; fi
 $ws status

@@ -1,0 +1,13 @@
+{
+  "appearance": {
+    "color_scheme": "dark"
+  },
+  "hooks": {
+    "on_workspace_create": {
+      "command": "exec bash -ic 'ws ai || read -rsp \"Enter para fechar\"'",
+      "enabled": true,
+      "show_terminal": true,
+      "suppress_default": true
+    }
+  }
+}

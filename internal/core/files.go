@@ -96,6 +96,32 @@ func (e *Env) RemoveBlock(path string) error {
 	return e.WriteFile(path, []byte(setBlock(string(old), "")), 0o644)
 }
 
+// WriteSystemBlock é como WriteBlock, em um arquivo do sistema que todos podem
+// ler, como o /etc/hosts. Conteúdo vazio tira o trecho.
+func (e *Env) WriteSystemBlock(path, content string) error {
+	old, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	data := setBlock(string(old), content)
+	if data == string(old) || (e.DryRun && !e.once("file:"+path)) {
+		return nil
+	}
+	tmp := "/tmp/ws/" + filepath.Base(path)
+	if !e.DryRun {
+		dir, err := e.TempDir()
+		if err != nil {
+			return err
+		}
+		tmp = filepath.Join(dir, filepath.Base(path))
+		if err := os.WriteFile(tmp, []byte(data), 0o644); err != nil {
+			return err
+		}
+	}
+	e.Log("✎ trecho do ws em %s:\n%s", path, strings.TrimRight(content, "\n"))
+	return e.Sudo("cp", tmp, path) // copia por cima: mantém dono e permissões
+}
+
 func setBlock(text, content string) string {
 	block := ""
 	if content != "" {

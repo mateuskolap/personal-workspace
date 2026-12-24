@@ -262,3 +262,21 @@ func TestDefaults(t *testing.T) {
 		}
 	}
 }
+
+func TestGroups(t *testing.T) {
+	all, seen := All(), map[string]bool{}
+	for _, g := range Groups(all) {
+		if g.Name == groupOther {
+			t.Errorf("módulos sem categoria: %d", len(g.Modules))
+		}
+		for _, m := range g.Modules {
+			if seen[m.ID] {
+				t.Errorf("%s aparece duas vezes", m.ID)
+			}
+			seen[m.ID] = true
+		}
+	}
+	if len(seen) != len(all) {
+		t.Errorf("o menu tem %d módulos, queria %d", len(seen), len(all))
+	}
+}

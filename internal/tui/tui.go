@@ -81,10 +81,12 @@ type zone struct {
 }
 
 type model struct {
-	ctx  context.Context
-	e    *core.Env
-	all  []*modules.Module
-	send func(tea.Msg)
+	ctx    context.Context
+	e      *core.Env
+	all    []*modules.Module // na ordem de instalação
+	groups []modules.Group
+	menu   []*modules.Module // na ordem do menu, por categoria
+	send   func(tea.Msg)
 
 	w, h     int
 	cursor   int
@@ -138,8 +140,13 @@ func Run(ctx context.Context, e *core.Env) error {
 }
 
 func newModel(ctx context.Context, e *core.Env, all []*modules.Module) *model {
+	groups := modules.Groups(all)
+	var menu []*modules.Module
+	for _, g := range groups {
+		menu = append(menu, g.Modules...)
+	}
 	return &model{
-		ctx: ctx, e: e, all: all, send: func(tea.Msg) {},
+		ctx: ctx, e: e, all: all, groups: groups, menu: menu, send: func(tea.Msg) {},
 		statuses: map[string]modules.Status{}, loading: map[string]bool{}, marked: map[string]bool{},
 		view: viewport.New(), spin: spinner.New(spinner.WithSpinner(spinner.MiniDot)),
 	}
@@ -190,7 +197,7 @@ func (m *model) module() *modules.Module {
 	if m.cursor < firstModule {
 		return nil
 	}
-	return m.all[m.cursor-firstModule]
+	return m.menu[m.cursor-firstModule]
 }
 
 func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -317,7 +324,7 @@ func (m *model) key(msg tea.KeyPressMsg) tea.Cmd {
 }
 
 func (m *model) goTo(i int) tea.Cmd {
-	if i < 0 || i >= firstModule+len(m.all) || i == m.cursor {
+	if i < 0 || i >= firstModule+len(m.menu) || i == m.cursor {
 		return nil
 	}
 	m.cursor = i

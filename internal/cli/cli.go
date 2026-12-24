@@ -12,8 +12,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/mateuskolap/personal-workspace/internal/agents"
 	"github.com/mateuskolap/personal-workspace/internal/core"
 	"github.com/mateuskolap/personal-workspace/internal/modules"
+	"github.com/mateuskolap/personal-workspace/internal/tui"
 )
 
 type app struct {
@@ -73,6 +75,8 @@ func Run(ctx context.Context, e *core.Env, args []string) error {
 		return a.doctor()
 	case "restore":
 		return a.restore(ctx, rest)
+	case "ai":
+		return a.ai(ctx, rest)
 	}
 	m := modules.Find(a.all, cmd)
 	if m == nil {
@@ -112,6 +116,7 @@ func (a *app) help(args []string) error {
   ws sync                     compara as configurações e grava no Git
   ws doctor                   procura problemas
   ws restore [backup]         lista ou restaura backups
+  ws ai [projeto]             prepara uma worktree e abre um agente de IA nela
   ws <módulo> <ação>          por exemplo: ws php use 8.4
   ws help <módulo>            mostra as ações de um módulo
 
@@ -378,6 +383,39 @@ func (a *app) doctor() error {
 		return fmt.Errorf("%d para resolver", problems)
 	}
 	return nil
+}
+
+// ai abre o assistente de tarefas. Com --start, que vem do init.bash, só na
+// primeira vez desde que o Limux abriu.
+func (a *app) ai(ctx context.Context, args []string) error {
+	start := len(args) == 1 && args[0] == "--start"
+	if start {
+		if !agents.InLimux() || !agents.FirstStart(a.e) {
+			return nil
+		}
+		args = nil
+	}
+	if len(args) > 1 || (len(args) == 1 && strings.HasPrefix(args[0], "-")) {
+		return errors.New("use: ws ai [pasta do projeto]")
+	}
+	if !a.tty {
+		return errors.New("o assistente precisa de um terminal")
+	}
+	dir := "."
+	if len(args) == 1 {
+		dir = a.e.Path(args[0])
+		if _, ok := agents.ProjectAt(a.e, dir); !ok {
+			return fmt.Errorf("%s não é um repositório Git", args[0])
+		}
+	}
+	e := a.e.With(ctx, os.Stdout, a.dryRun)
+	defer e.Close()
+	opened, err := tui.Assistant(ctx, e, dir)
+	if err != nil || !opened || !start {
+		return err
+	}
+	// A tarefa abriu em outro workspace, e este terminal ficou sem uso.
+	return agents.CloseTerminal(e)
 }
 
 func (a *app) restore(ctx context.Context, args []string) error {

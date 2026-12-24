@@ -72,9 +72,20 @@ type Action struct {
 	Run           func(e *core.Env, args []string) error
 }
 
+// Categorias do menu.
+const (
+	GroupLanguages = "Linguagens"
+	GroupWeb       = "Web"
+	GroupData      = "Contêineres e bancos"
+	GroupCode      = "Código"
+	GroupTerminal  = "Linha de comando"
+	groupOther     = "Outros" // módulo sem categoria
+)
+
 // Module é um item do menu.
 type Module struct {
 	ID, Name, Summary string
+	Group             string   // categoria no menu
 	Optional          bool     // não conta como "falta instalar"
 	Needs             []string // módulos que precisam vir antes
 	Configs           []core.ConfigFile
@@ -123,9 +134,33 @@ func (m *Module) Check(e *core.Env) Status {
 // All devolve os módulos na ordem de instalação.
 func All() []*Module {
 	return []*Module{
-		terminal(), git(), php(), node(), laravel(), python(), golang(), rust(),
+		terminal(), git(), php(), node(), laravel(), sites(), python(), golang(), rust(),
 		docker(), databases(), vscode(), claude(), limux(), dbeaver(), postman(), font(), tools(),
 	}
+}
+
+// Group é uma categoria do menu com os seus módulos.
+type Group struct {
+	Name    string
+	Modules []*Module
+}
+
+// Groups separa os módulos por categoria, na ordem do menu. Dentro de cada
+// uma, vale a ordem de instalação.
+func Groups(all []*Module) []Group {
+	var out []Group
+	for _, name := range []string{GroupLanguages, GroupWeb, GroupData, GroupCode, GroupTerminal, groupOther} {
+		g := Group{Name: name}
+		for _, m := range all {
+			if m.Group == name || (m.Group == "" && name == groupOther) {
+				g.Modules = append(g.Modules, m)
+			}
+		}
+		if len(g.Modules) > 0 {
+			out = append(out, g)
+		}
+	}
+	return out
 }
 
 // Find procura um módulo pelo nome curto.

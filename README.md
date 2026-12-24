@@ -29,8 +29,14 @@ Depois da instalação, saia da sessão e entre de novo (o Docker precisa disso)
 | `ws php use 8.3` | troca a versão do PHP na hora, em todos os terminais |
 | `ws php pin 8.3` | fixa a versão na pasta atual, com `.php-version` |
 | `ws php ext xdebug -soap` | instala o xdebug e remove o soap na versão ativa |
+| `ws sites add` | serve a pasta atual em `https://nome-da-pasta.test` e pergunta se roda o `npm run dev` junto |
+| `ws sites dev loja` | liga ou desliga o `npm run dev` de um site |
+| `ws sites php loja 8.3` | troca o PHP só desse site |
+| `ws sites logs loja` | mostra os logs do site, do PHP e do `npm run dev` |
 | `ws db use mysql 8.0` | troca a versão do banco; os dados de cada versão ficam separados |
 | `ws db port redis 6380` | muda a porta |
+| `ws ai` | prepara uma worktree e abre um agente de IA nela |
+| `ws limux clean` | apaga as worktrees que você não usa mais |
 | `ws update` | atualiza tudo o que está instalado |
 | `ws sync` | compara as configurações e grava no Git o que eu aprovar |
 | `ws doctor` | procura problemas |
@@ -45,6 +51,8 @@ Depois da instalação, saia da sessão e entre de novo (o Docker precisa disso)
 - **Particular:** VPN, aliases de SSH e tokens ficam em `~/.bashrc.local`, fora do Git.
 - **Backups:** todo arquivo alterado é guardado antes em `~/.local/state/ws/backups`. Os registros ficam em `~/.local/state/ws/logs`.
 - **PHP:** o comando `php` é um atalho do `ws` que escolhe a versão a cada execução: primeiro `WS_PHP`, depois o `.php-version` da pasta, depois a versão escolhida com `ws php use`.
+- **Sites:** o Caddy atende em `https://nome.test` e entrega ao PHP-FPM da versão do site ou, em projetos só de Node, ao `npm run dev`. Tudo roda com o seu usuário, volta sozinho no próximo login e só aceita conexões desta máquina. A lista fica em `~/.config/ws/sites.json`, os endereços vão para um trecho próprio do `/etc/hosts`, e o certificado é criado na máquina e nunca sai dela. Um programa que já responde em uma porta também ganha endereço: `ws sites add . --port 8000 --no-dev`.
+- **Tarefas com IA:** no Limux, o botão **+** (`Ctrl+Alt+Shift+N`) abre o assistente do `ws`, que também aparece sozinho quando o Limux abre sem nenhuma tarefa. Ele pergunta o projeto (os repositórios em `~/Dev`), a branch e o agente, e só lista os agentes instalados. A worktree fica em `~/Dev/worktrees/projeto/branch`, sai da branch principal já atualizada do GitHub e recebe uma cópia do `.env`, do `auth.json` e do `.claude/settings.local.json`. As dependências são instaladas em um painel ao lado. Atenção: com o mesmo `.env`, as worktrees usam o mesmo banco. Fora do Limux, `ws ai` abre o agente no próprio terminal.
 - **Python:** `ws python use` muda o comando `python`. O `python3` continua sendo o do Ubuntu, porque o sistema depende dele.
 - **Bancos** só aceitam conexões desta máquina. MySQL: `root`, sem senha. PostgreSQL: `postgres` / `postgres`. Redis: sem senha.
 
@@ -53,6 +61,7 @@ Depois da instalação, saia da sessão e entre de novo (o Docker precisa disso)
 ```
 cmd/ws             início do programa
 internal/core      execução, simulação, backup, apt, downloads e comparação
+internal/agents    agentes de IA, worktrees e conversa com o Limux
 internal/modules   um módulo para cada item do menu
 internal/tui       interface
 internal/cli       linha de comando
@@ -60,4 +69,4 @@ config             configurações e versões iniciais
 test               teste do zero em contêiner e em máquina virtual
 ```
 
-Um módulo novo é uma função que devolve um `*Module`, incluída em `modules.All()`. Para conferir as mudanças: `go vet ./... && go test -race ./...`.
+Um módulo novo é uma função que devolve um `*Module`, incluída em `modules.All()`, com a categoria do menu em `Group`. Para conferir as mudanças: `go vet ./... && go test -race ./...`.

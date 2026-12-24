@@ -8,7 +8,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 version=${1:-26.04}
 shift || true
-mods=${*:-terminal git php docker db postman}
+mods=${*:-terminal git php node sites docker db postman}
 case $version in
     24.04) name=noble ;;
     26.04) name=resolute ;;

@@ -40,7 +40,7 @@ func laravel() *Module {
 		return e.RunScript("https://laravel.com/install.sh", "sh", []string{"LARAVEL_CLI_NO_MODIFY_PATH=1"})
 	}
 	return &Module{
-		ID: "laravel", Name: "Laravel", Summary: "Laravel CLI (PHP, Rust e Go) e Laravel LSP", Needs: []string{"php", "node"},
+		ID: "laravel", Group: GroupWeb, Name: "Laravel", Summary: "Laravel CLI (PHP, Rust e Go) e Laravel LSP", Needs: []string{"php", "node"},
 		Status: func(e *core.Env) Status {
 			var s Status
 			cli, lsp := version(e), composerBin(e, "laravel-lsp")
@@ -227,7 +227,7 @@ func node() *Module {
 		return nil
 	}
 	return &Module{
-		ID: "node", Name: "Node", Summary: "Versões do Node com nvm", Needs: []string{"git"},
+		ID: "node", Group: GroupLanguages, Name: "Node", Summary: "Versões do Node com nvm", Needs: []string{"git"},
 		Status: func(e *core.Env) Status {
 			var s Status
 			v, nv := nodeInstalled(e), nvmVersion(e)
@@ -431,7 +431,7 @@ func python() *Module {
 		return choices(v, pythonDefault(e)), nil
 	}
 	return &Module{
-		ID: "python", Name: "Python", Summary: "Versões do Python com uv",
+		ID: "python", Group: GroupLanguages, Name: "Python", Summary: "Versões do Python com uv",
 		Status: func(e *core.Env) Status {
 			var s Status
 			uv, v := uvVersion(e), pythonInstalled(e)
@@ -601,7 +601,7 @@ func goInstall(e *core.Env) error {
 
 func golang() *Module {
 	return &Module{
-		ID: "go", Name: "Go", Summary: "Go oficial, em /usr/local/go",
+		ID: "go", Group: GroupLanguages, Name: "Go", Summary: "Go oficial, em /usr/local/go",
 		Status: func(e *core.Env) Status {
 			var s Status
 			v := goVersion()
@@ -677,7 +677,7 @@ func rust() *Module {
 		return e.Run("rustup", append([]string{"component", "add"}, missing...)...)
 	}
 	return &Module{
-		ID: "rust", Name: "Rust", Summary: "rustup com clippy, rustfmt e rust-analyzer",
+		ID: "rust", Group: GroupLanguages, Name: "Rust", Summary: "rustup com clippy, rustfmt e rust-analyzer",
 		Status: func(e *core.Env) Status {
 			var s Status
 			list, active := rustToolchains(e)

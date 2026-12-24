@@ -191,18 +191,27 @@ func (m *model) sidebar() []string {
 	item(pageHome, " ", "Início")
 	item(pageSync, " ", "Sincronizar")
 	item(pageDoctor, " ", "Diagnóstico")
-	rows = append(rows, row{dim.Render(" Módulos"), -1})
-	for i, mod := range m.all {
-		name := mod.Name
-		if n := m.statuses[mod.ID].Changes; n > 0 {
-			name += fmt.Sprintf(" (%d)", n)
-		}
-		if m.marked[mod.ID] {
-			name += " ✓"
-		}
-		item(firstModule+i, m.mark(mod.ID), name)
-	}
 	height, selected := m.h-1, 0
+	// As linhas em branco entre as categorias só entram se o menu couber inteiro.
+	airy := len(rows)+len(m.menu)+2*len(m.groups) <= height
+	i := firstModule
+	for _, g := range m.groups {
+		if airy {
+			rows = append(rows, row{"", -1})
+		}
+		rows = append(rows, row{purple.Render(" " + g.Name), -1})
+		for _, mod := range g.Modules {
+			name := mod.Name
+			if n := m.statuses[mod.ID].Changes; n > 0 {
+				name += fmt.Sprintf(" (%d)", n)
+			}
+			if m.marked[mod.ID] {
+				name += " ✓"
+			}
+			item(i, " "+m.mark(mod.ID), name)
+			i++
+		}
+	}
 	for i, r := range rows {
 		if r.target == m.cursor {
 			selected = i
@@ -263,7 +272,7 @@ func (m *model) homePage(p *page) {
 	p.add("")
 	var missing, updates, changed []*modules.Module
 	ready := 0
-	for _, mod := range m.all {
+	for _, mod := range m.menu {
 		s, ok := m.statuses[mod.ID]
 		if !ok {
 			continue
@@ -327,7 +336,7 @@ func (m *model) homePage(p *page) {
 }
 
 func (m *model) indexOf(id string) int {
-	for i, mod := range m.all {
+	for i, mod := range m.menu {
 		if mod.ID == id {
 			return firstModule + i
 		}

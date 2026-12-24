@@ -98,7 +98,7 @@ func git() *Module {
 	configure := configAction(nil, identity)
 	configure.Fields = fields(true)
 	return &Module{
-		ID: "git", Name: "Git + GitHub", Summary: "Git, GitHub CLI e a sua identidade",
+		ID: "git", Group: GroupCode, Name: "Git + GitHub", Summary: "Git, GitHub CLI e a sua identidade",
 		Status: func(e *core.Env) Status {
 			var s Status
 			g, _ := e.Query("git", "--version")
@@ -205,7 +205,7 @@ func vscode() *Module {
 			Read: vscodeExtensions, Apply: vscodeApplyExtensions},
 	}
 	return &Module{
-		ID: "vscode", Name: "VS Code", Summary: "Editor, configurações, atalhos, tema e extensões", Configs: files,
+		ID: "vscode", Group: GroupCode, Name: "VS Code", Summary: "Editor, configurações, atalhos, tema e extensões", Configs: files,
 		Status: func(e *core.Env) Status {
 			var s Status
 			v, _, _ := strings.Cut(e.AptVersion("code"), "-")
@@ -394,7 +394,7 @@ func claude() *Module {
 		return v
 	}
 	return &Module{
-		ID: "claude", Name: "Claude Code", Summary: "Claude Code com as suas configurações e o RTK", Configs: files,
+		ID: "claude", Group: GroupCode, Name: "Claude Code", Summary: "Claude Code com as suas configurações e o RTK", Configs: files,
 		Status: func(e *core.Env) Status {
 			var s Status
 			c, r := version(e), rtkVersion(e)
@@ -452,83 +452,11 @@ func claude() *Module {
 	}
 }
 
-// ---- Limux ----
-
-func limux() *Module {
-	files := []core.ConfigFile{
-		{Name: "Ghostty", Repo: "config/ghostty/config", Local: "~/.config/ghostty/config"},
-		{Name: "aparência", Repo: "config/limux/settings.json", Local: "~/.config/limux/settings.json"},
-		{Name: "atalhos", Repo: "config/limux/shortcuts.json", Local: "~/.config/limux/shortcuts.json"},
-	}
-	installDeb := func(e *core.Env) error {
-		r, err := e.GitHubLatest("am-will/limux")
-		if err != nil {
-			return fmt.Errorf("procurar o Limux: %w", err)
-		}
-		if strings.HasPrefix(e.AptVersion("limux"), r.Version()) {
-			return nil
-		}
-		deb := map[string]string{"x86_64": "_amd64.deb", "aarch64": "_arm64.deb"}[core.Arch()]
-		a, err := r.Find("limux_", deb)
-		if err != nil {
-			return err
-		}
-		path, err := e.DownloadAsset(a)
-		if err != nil {
-			return err
-		}
-		return e.Apt(path)
-	}
-	hooks := func(e *core.Env) error {
-		if strings.Contains(readTrim(e.Path("~/.claude/settings.json")), "limux") {
-			return nil
-		}
-		return e.Run("limux", "hooks", "setup", "claude")
-	}
-	return &Module{
-		ID: "limux", Name: "Limux", Summary: "Terminal com espaços de trabalho e avisos do Claude Code", Needs: []string{"claude"}, Configs: files,
-		Status: func(e *core.Env) Status {
-			var s Status
-			v := e.AptVersion("limux")
-			if v != "" {
-				s.State = Installed
-				if r, err := e.GitHubLatest("am-will/limux"); err == nil && !strings.HasPrefix(v, r.Version()) {
-					s.Update = "Limux " + r.Version()
-				}
-			}
-			s.add("Versão", v)
-			on := strings.Contains(readTrim(e.Path("~/.claude/settings.json")), "limux")
-			s.add("Avisos do Claude", map[bool]string{true: "ligados", false: ""}[on])
-			return s
-		},
-		Actions: []Action{
-			installAction(func(e *core.Env) error {
-				if !e.AptInstalled("limux") {
-					if err := installDeb(e); err != nil {
-						return err
-					}
-				}
-				return steps(func() error { return e.ApplyConfigs(files) }, func() error { return hooks(e) })
-			}),
-			updateAction(installDeb),
-			configAction(files, hooks),
-			removeAction("O Limux será removido. As configurações dele ficam.", func(e *core.Env) error {
-				if e.Has("limux") {
-					if err := e.Run("limux", "hooks", "uninstall", "claude"); err != nil {
-						return err
-					}
-				}
-				return e.AptRemove("limux")
-			}),
-		},
-	}
-}
-
 // ---- DBeaver e Postman ----
 
 func dbeaver() *Module {
 	return &Module{
-		ID: "dbeaver", Name: "DBeaver", Summary: "Cliente de banco de dados",
+		ID: "dbeaver", Group: GroupData, Name: "DBeaver", Summary: "Cliente de banco de dados",
 		Status: func(e *core.Env) Status {
 			var s Status
 			v := e.AptVersion("dbeaver-ce")
@@ -573,7 +501,7 @@ func postman() *Module {
 		return ""
 	}
 	return &Module{
-		ID: "postman", Name: "Postman", Summary: "Cliente de APIs, pelo Snap",
+		ID: "postman", Group: GroupWeb, Name: "Postman", Summary: "Cliente de APIs, pelo Snap",
 		Status: func(e *core.Env) Status {
 			var s Status
 			v := version(e)
@@ -641,7 +569,7 @@ func font() *Module {
 		return e.Run("fc-cache", "-f")
 	}
 	return &Module{
-		ID: "font", Name: "Fonte", Summary: "Operator Mono",
+		ID: "font", Group: GroupTerminal, Name: "Fonte", Summary: "Operator Mono",
 		Status: func(e *core.Env) Status {
 			var s Status
 			n, want := installed(e), len(files(e))
@@ -714,7 +642,7 @@ func tools() *Module {
 		return e.AptRemove(t.pkg)
 	}
 	return &Module{
-		ID: "tools", Name: "Ferramentas extras", Summary: "Opcionais para o terminal", Optional: true,
+		ID: "tools", Group: GroupTerminal, Name: "Ferramentas extras", Summary: "Opcionais para o terminal", Optional: true,
 		Status: func(e *core.Env) Status {
 			var s Status
 			n := 0

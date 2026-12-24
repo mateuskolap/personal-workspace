@@ -38,7 +38,7 @@ func terminal() *Module {
 		{Name: "aliases", Repo: "config/bash/aliases.bash", Local: "~/.config/ws/aliases.bash"},
 	}
 	return &Module{
-		ID: "terminal", Name: "Terminal", Summary: "Bash com o seu prompt, aliases e PATH", Configs: files,
+		ID: "terminal", Group: GroupTerminal, Name: "Terminal", Summary: "Bash com o seu prompt, aliases e PATH", Configs: files,
 		Status: func(e *core.Env) Status {
 			var s Status
 			switch prompt := core.Exists(e.ConfigDir("prompt.bash")); {

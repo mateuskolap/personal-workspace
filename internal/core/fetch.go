@@ -224,11 +224,15 @@ func ExtractFile(archive, name string) ([]byte, error) {
 
 // InstallBinary baixa um .tar.gz do GitHub e põe o programa em ~/.local/bin.
 func (e *Env) InstallBinary(a Asset, name string) error {
+	return e.InstallBinaryAt(a, name, e.Path("~/.local/bin/"+name))
+}
+
+// InstallBinaryAt é como InstallBinary, em outro lugar.
+func (e *Env) InstallBinaryAt(a Asset, name, dest string) error {
 	path, err := e.DownloadAsset(a)
 	if err != nil {
 		return err
 	}
-	dest := e.Path("~/.local/bin/" + name)
 	if e.DryRun {
 		e.change("✎ instalar %s", e.Short(dest))
 		return nil

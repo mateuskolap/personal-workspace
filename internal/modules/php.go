@@ -213,7 +213,10 @@ func phpExt(e *core.Env, args []string) error {
 	if err := e.Apt(add...); err != nil {
 		return err
 	}
-	return e.AptRemove(del...)
+	if err := e.AptRemove(del...); err != nil {
+		return err
+	}
+	return sitesRestartPHP(e, version)
 }
 
 func php() *Module {
@@ -225,7 +228,7 @@ func php() *Module {
 		return choices(v, phpActive(e)), nil
 	}
 	return &Module{
-		ID: "php", Name: "PHP + Composer", Summary: "Várias versões do PHP lado a lado, com troca sem sudo",
+		ID: "php", Group: GroupLanguages, Name: "PHP + Composer", Summary: "Várias versões do PHP lado a lado, com troca sem sudo",
 		Status: func(e *core.Env) Status {
 			var s Status
 			versions, active := phpInstalled(e), phpActive(e)
@@ -334,8 +337,14 @@ func php() *Module {
 					}
 				}
 				sort.Strings(pkgs)
-				if err := e.AptUpgrade(pkgs...); err != nil {
+				updated, err := changes(e, func() error { return e.AptUpgrade(pkgs...) })
+				if err != nil {
 					return err
+				}
+				if updated {
+					if err := sitesRestartPHP(e, phpInstalled(e)...); err != nil {
+						return err
+					}
 				}
 				return composerInstall(e)
 			}),
@@ -387,6 +396,11 @@ func php() *Module {
 							return fmt.Errorf("o PHP %s é o ativo; troque de versão antes de remover", target)
 						}
 						versions = []string{target}
+					}
+					for _, v := range versions {
+						if s := sitesUsing(e, v); len(s) > 0 {
+							return fmt.Errorf("o PHP %s é usado por %s; troque com ws sites php ou remova o site antes", v, strings.Join(s, ", "))
+						}
 					}
 					var pkgs []string
 					for _, v := range versions {

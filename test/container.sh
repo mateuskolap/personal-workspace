@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Instala o ambiente do zero em um contêiner limpo e confere o resultado.
-# Docker, bancos e Postman precisam de systemd: para eles, use test/vm.sh.
+# Docker, bancos, sites e Postman precisam de systemd: para eles, use test/vm.sh.
 #
 #   test/container.sh 24.04 [módulo...]
 set -euo pipefail

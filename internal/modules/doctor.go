@@ -66,6 +66,28 @@ func Doctor(e *core.Env) []Finding {
 		ok("O Yerd está instalado e continua onde está; com o ws no terminal, o php do ws tem preferência")
 	}
 
+	if core.Exists(caddyPath(e)) {
+		if unitIs(e, "active", caddyUnit) {
+			ok("O Caddy está servindo os sites")
+		} else {
+			bad("Rode: ws sites config", "O Caddy está desligado, então os sites não abrem")
+		}
+		if caTrusted(e) {
+			ok("O certificado dos sites é aceito pelo sistema")
+		} else {
+			bad("Rode: ws sites config", "O navegador vai recusar o certificado dos sites")
+		}
+		if c, err := sitesLoad(e); err != nil {
+			bad("Corrija ou apague o arquivo.", "%v", err)
+		} else {
+			for _, s := range c.Sites {
+				if !core.Exists(s.Dir) {
+					bad("Rode: ws sites remove "+s.Host, "A pasta do site %s não existe mais (%s)", s.Host, e.Short(s.Dir))
+				}
+			}
+		}
+	}
+
 	if e.Has("docker") {
 		if _, err := e.Query("docker", "info", "--format", "{{.ID}}"); err == nil {
 			ok("O Docker responde")
