@@ -2,6 +2,7 @@ anthropic.claude-code
 bradlc.vscode-tailwindcss
 charliermarsh.ruff
 github.vscode-github-actions
+golang.go
 josemurilloc.aura-spirit-dracula
 laravel.vscode-laravel
 ms-azuretools.vscode-containers
