@@ -1,0 +1,26 @@
+# Fonte e cores iguais às do VS Code (Operator Mono e Aura Dracula Spirit).
+font-family = Operator Mono Lig
+font-family = Operator Mono
+font-size = 16
+
+background = 140e1a
+foreground = cdccce
+cursor-color = a277ff
+selection-background = 3d375e
+
+palette = 0=#140e1a
+palette = 1=#ff6767
+palette = 2=#8effd9
+palette = 3=#ffca85
+palette = 4=#f477ff
+palette = 5=#61ffca
+palette = 6=#a277ff
+palette = 7=#cdccce
+palette = 8=#2d2d2d
+palette = 9=#ffca85
+palette = 10=#a277ff
+palette = 11=#ffca85
+palette = 12=#a277ff
+palette = 13=#61ffca
+palette = 14=#61ffca
+palette = 15=#edecee

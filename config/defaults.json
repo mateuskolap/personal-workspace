@@ -1,0 +1,15 @@
+{
+  "php": {
+    "versions": ["8.3", "8.4", "8.5"],
+    "default": "8.4",
+    "extensions": ["bcmath", "curl", "gd", "intl", "mbstring", "mysql", "pgsql", "readline", "redis", "sqlite3", "xml", "zip"]
+  },
+  "node": { "versions": ["24"], "default": "24" },
+  "python": { "versions": ["3.14"], "default": "3.14" },
+  "rust": { "default": "stable", "components": ["clippy", "rustfmt", "rust-analyzer"] },
+  "databases": {
+    "mysql": { "version": "8.4", "port": 3306 },
+    "postgres": { "version": "18", "port": 5432 },
+    "redis": { "version": "8", "port": 6379 }
+  }
+}

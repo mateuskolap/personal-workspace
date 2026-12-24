@@ -1,0 +1,49 @@
+#!/bin/sh
+# Gerado pelo ws. Escolhe a versão do PHP nesta ordem:
+#   1. a variável WS_PHP;
+#   2. o .php-version da pasta atual ou de uma pasta acima;
+#   3. a versão escolhida com "ws php use".
+name=${0##*/}
+version=${WS_PHP:-}
+origin=WS_PHP
+
+if [ -z "$version" ]; then
+    dir=$PWD
+    while [ -n "$dir" ]; do
+        if [ -f "$dir/.php-version" ]; then
+            origin=$dir/.php-version
+            read -r version <"$origin" || [ -n "$version" ]
+            break
+        fi
+        dir=${dir%/*}
+    done
+fi
+if [ -z "$version" ]; then
+    origin=$HOME/.config/ws/php-version
+    [ -f "$origin" ] && { read -r version <"$origin" || [ -n "$version" ]; }
+fi
+
+# "8.4.12" e "php-8.4" viram "8.4".
+version=${version#php}
+version=${version#-}
+case $version in
+    *.*.*) rest=${version#*.}; version=${version%%.*}.${rest%%.*} ;;
+esac
+case $version in
+    '' | *[!0-9.]*)
+        echo "ws: versão do PHP não definida em $origin. Rode: ws php use 8.4" >&2
+        exit 127
+        ;;
+esac
+
+target=/usr/bin/$name$version
+if [ ! -x "$target" ]; then
+    echo "ws: $name $version não está instalado (pedido por $origin). Rode: ws php install $version" >&2
+    exit 127
+fi
+
+# O Yerd aponta o PHPRC para o php.ini dele, que não serve para este PHP.
+case ${PHPRC:-} in
+    */yerd/*) unset PHPRC ;;
+esac
+exec "$target" "$@"
