@@ -135,7 +135,7 @@ func (m *Module) Check(e *core.Env) Status {
 func All() []*Module {
 	return []*Module{
 		terminal(), git(), php(), node(), laravel(), sites(), python(), golang(), rust(),
-		docker(), databases(), vscode(), claude(), limux(), dbeaver(), postman(), font(), tools(),
+		docker(), databases(), vscode(), claude(), limux(), dbeaver(), postman(), tools(),
 	}
 }
 

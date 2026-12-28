@@ -3,7 +3,6 @@ package modules
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -115,19 +114,6 @@ func Doctor(e *core.Env) []Finding {
 	}
 	if b, err := os.ReadFile(e.Path("~/.bashrc")); err == nil && len(core.FindSecrets(b)) > 0 {
 		bad("Mova essas linhas para ~/.bashrc.local.", "O ~/.bashrc tem acessos ou segredos (%s)", strings.Join(core.FindSecrets(b), ", "))
-	}
-
-	if ghLogged(e) != "" {
-		cmd := exec.CommandContext(e.Ctx, "gh", "repo", "view", "--json", "visibility", "-q", ".visibility")
-		cmd.Dir = e.Repo
-		switch b, err := cmd.Output(); {
-		case err != nil:
-			bad("Confira a conexão e o login: gh auth status", "Não consegui conferir se o repositório é privado")
-		case strings.TrimSpace(string(b)) == "PRIVATE":
-			ok("O repositório é privado")
-		default:
-			bad("Rode: gh repo edit --visibility private", "O repositório é público, e a Operator Mono é uma fonte paga")
-		}
 	}
 	return out
 }

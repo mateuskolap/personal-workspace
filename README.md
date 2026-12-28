@@ -6,7 +6,7 @@ Feito para Ubuntu 24.04 ou mais novo.
 
 ## Computador novo
 
-O repositório é privado, então o login no GitHub vem antes:
+O login no GitHub vem antes, para o `ws` poder gravar as configurações:
 
 ```bash
 sudo apt update && sudo apt install -y git gh
@@ -53,8 +53,9 @@ Depois da instalação, saia da sessão e entre de novo (o Docker precisa disso)
 - **PHP:** o comando `php` é um atalho do `ws` que escolhe a versão a cada execução: primeiro `WS_PHP`, depois o `.php-version` da pasta, depois a versão escolhida com `ws php use`.
 - **Sites:** o Caddy atende em `https://nome.test` e entrega ao PHP-FPM da versão do site ou, em projetos só de Node, ao `npm run dev`. Tudo roda com o seu usuário, volta sozinho no próximo login e só aceita conexões desta máquina. A lista fica em `~/.config/ws/sites.json`, os endereços vão para um trecho próprio do `/etc/hosts`, e o certificado é criado na máquina e nunca sai dela. Um programa que já responde em uma porta também ganha endereço: `ws sites add . --port 8000 --no-dev`.
 - **Tarefas com IA:** no Limux, o botão **+** (`Ctrl+Alt+Shift+N`) abre o assistente do `ws`, que também aparece sozinho quando o Limux abre sem nenhuma tarefa. Ele pergunta o projeto (os repositórios em `~/Dev`), a branch e o agente, e só lista os agentes instalados. A worktree fica em `~/Dev/worktrees/projeto/branch`, sai da branch principal já atualizada do GitHub e recebe uma cópia do `.env`, do `auth.json` e do `.claude/settings.local.json`. As dependências são instaladas em um painel ao lado. Atenção: com o mesmo `.env`, as worktrees usam o mesmo banco. Fora do Limux, `ws ai` abre o agente no próprio terminal.
+- **Fonte:** o VS Code e o Ghostty usam a Operator Mono, que é paga e não vem no repositório. Instale a sua cópia em `~/.local/share/fonts`.
 - **Python:** `ws python use` muda o comando `python`. O `python3` continua sendo o do Ubuntu, porque o sistema depende dele.
-- **Bancos** só aceitam conexões desta máquina. MySQL: `root`, sem senha. PostgreSQL: `postgres` / `postgres`. Redis: sem senha.
+- **Bancos** só aceitam conexões desta máquina. MySQL: `root`, sem senha, com os logs binário, geral e de consultas lentas desligados. PostgreSQL: `postgres` / `postgres`. Redis: sem senha.
 
 ## Código
 

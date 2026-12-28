@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -529,66 +528,6 @@ func postman() *Module {
 					return nil
 				}
 				return e.Sudo("snap", "remove", "postman")
-			}),
-		},
-	}
-}
-
-// ---- Fonte ----
-
-func font() *Module {
-	const dest = "~/.local/share/fonts/operator-mono"
-	files := func(e *core.Env) []string {
-		f, _ := filepath.Glob(filepath.Join(e.Repo, "config/fonts/operator-mono/*.otf"))
-		return f
-	}
-	installed := func(e *core.Env) int {
-		out, _ := e.Query("fc-list", ":", "file", "family")
-		return strings.Count(out, "Operator Mono")
-	}
-	install := func(e *core.Env) error {
-		list := files(e)
-		if len(list) == 0 {
-			return errors.New("os arquivos da Operator Mono não estão em config/fonts/operator-mono")
-		}
-		if err := e.Apt("fontconfig"); err != nil {
-			return err
-		}
-		if installed(e) >= len(list) {
-			return nil
-		}
-		for _, f := range list {
-			data, err := os.ReadFile(f)
-			if err != nil {
-				return err
-			}
-			if err := e.WriteFile(dest+"/"+filepath.Base(f), data, 0o644); err != nil {
-				return err
-			}
-		}
-		return e.Run("fc-cache", "-f")
-	}
-	return &Module{
-		ID: "font", Group: GroupTerminal, Name: "Fonte", Summary: "Operator Mono",
-		Status: func(e *core.Env) Status {
-			var s Status
-			n, want := installed(e), len(files(e))
-			switch {
-			case n > 0 && n >= want:
-				s.State = Installed
-			case n > 0:
-				s.State = Partial
-			}
-			s.add("Operator Mono", fmt.Sprintf("%d de %d arquivos", n, want))
-			return s
-		},
-		Actions: []Action{
-			installAction(install), updateAction(install), configAction(nil, install),
-			removeAction("A fonte sai da sua pasta. Uma cópia instalada para todo o sistema não é afetada.", func(e *core.Env) error {
-				if err := e.RemoveDir(dest); err != nil {
-					return err
-				}
-				return e.Run("fc-cache", "-f")
 			}),
 		},
 	}

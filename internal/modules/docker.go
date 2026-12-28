@@ -97,6 +97,7 @@ type engine struct {
 	versions        []string
 	dataDir         func(version string) string
 	env             []string
+	args            []string // opções do servidor, depois da imagem
 	ping            []string
 	access          string
 }
@@ -105,7 +106,10 @@ var engines = []engine{
 	{id: "mysql", name: "MySQL", image: "mysql", port: 3306, versions: []string{"8.0", "8.4", "9"},
 		dataDir: func(string) string { return "/var/lib/mysql" },
 		env:     []string{"MYSQL_ALLOW_EMPTY_PASSWORD=yes", "MYSQL_ROOT_HOST=%"},
-		ping:    []string{"mysqladmin", "ping", "-h127.0.0.1", "--silent"}, access: "root, sem senha"},
+		// Os logs binários só servem para replicação e ocupam muito disco. Os
+		// logs geral e de consultas lentas já vêm desligados.
+		args: []string{"--disable-log-bin", "--general-log=0", "--slow-query-log=0"},
+		ping: []string{"mysqladmin", "ping", "-h127.0.0.1", "--silent"}, access: "root, sem senha"},
 	{id: "postgres", name: "PostgreSQL", image: "postgres", port: 5432, versions: []string{"14", "15", "16", "17", "18"},
 		dataDir: func(v string) string {
 			// A partir do 18, a imagem cria uma subpasta por versão.
@@ -242,7 +246,7 @@ func dbUp(e *core.Env, g engine, want core.Database) error {
 	for _, v := range g.env {
 		args = append(args, "-e", v)
 	}
-	if err := dockerRun(e, append(args, image)...); err != nil {
+	if err := dockerRun(e, append(append(args, image), g.args...)...); err != nil {
 		return err
 	}
 	return steps(func() error { return dbWait(e, g) }, func() error { return dbSave(e, g, want) })

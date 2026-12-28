@@ -7,7 +7,7 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/.." && pwd)
 version=${1:-24.04}
 shift || true
-mods=${*:-terminal git php node laravel python go rust vscode claude limux dbeaver font tools}
+mods=${*:-terminal git php node laravel python go rust vscode claude limux dbeaver tools}
 
 docker run --rm -i -v "$repo":/src:ro -e MODS="$mods" "ubuntu:$version" bash -s <<'ROOT'
 set -euo pipefail
